@@ -148,6 +148,56 @@ async def get_easy_drug_info(name: str, item_seq: str | None = None) -> dict:
     return {}
 
 
+async def get_easy_drug_page(page: int, size: int = 100) -> list[dict]:
+    """파일럿용 공개 e약은요 한 페이지를 조회하며 오류를 빈 결과로 바꾸지 않는다."""
+    if type(page) is not int or page < 1 or type(size) is not int or not 1 <= size <= 100:
+        raise ValueError("page must be positive and size must be between 1 and 100")
+    params = {
+        "serviceKey": SERVICE_KEY,
+        "type": "json",
+        "pageNo": page,
+        "numOfRows": size,
+    }
+    async with httpx.AsyncClient() as client:
+        response = await client.get(f"{EASY_URL}/getDrbEasyDrugList", params=params, timeout=15)
+        response.raise_for_status()
+    try:
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise DURResponseError("Invalid easy drug response")
+        envelope = payload.get("response", payload)
+        if not isinstance(envelope, dict):
+            raise DURResponseError("Invalid easy drug envelope")
+        header, body = envelope.get("header"), envelope.get("body")
+        if not isinstance(header, dict) or str(header.get("resultCode")) != "00":
+            raise DURResponseError("Unsuccessful easy drug response")
+        if not isinstance(body, dict):
+            raise DURResponseError("Missing easy drug body")
+        total = body.get("totalCount")
+        rows = body.get("numOfRows")
+        returned_page = body.get("pageNo")
+        if any(type(value) not in (int, str) or not str(value).isdigit()
+               for value in (total, rows, returned_page)):
+            raise DURResponseError("Invalid easy drug pagination")
+        if int(total) < 0 or int(rows) != size or int(returned_page) != page:
+            raise DURResponseError("Unexpected easy drug pagination")
+        items = body.get("items")
+        if isinstance(items, dict) and "item" in items:
+            items = items["item"]
+        if isinstance(items, dict):
+            items = [items]
+        expected = min(size, max(0, int(total) - (page - 1) * size))
+        if items is None and expected == 0:
+            items = []
+        if not isinstance(items, list) or len(items) != expected:
+            raise DURResponseError("Invalid easy drug items")
+        if any(not isinstance(item, dict) for item in items):
+            raise DURResponseError("Invalid easy drug item")
+        return items
+    except (ValueError, TypeError, KeyError) as exc:
+        raise DURResponseError("Invalid easy drug JSON or pagination") from exc
+
+
 async def get_permit_drug_info(item_seq: str) -> dict:
     """Fetch the official product permit only when its product code matches."""
     params = {
