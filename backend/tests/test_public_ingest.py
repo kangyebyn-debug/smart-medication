@@ -151,6 +151,22 @@ class PublicIngestPageTests(unittest.IsolatedAsyncioTestCase):
                     await self.read(source, response)
                 self.assertTrue(raised.exception.fatal)
 
+    async def test_header_only_access_denial_is_fatal_without_body(self):
+        for source, response in (
+            ("easy", httpx.Response(200, json={"response": {"header": {"resultCode": "22"}}})),
+            ("permit", httpx.Response(200, json={"header": {"resultCode": "20"}})),
+            ("dur_products", httpx.Response(200, text=(
+                "<response><header><resultCode>22</resultCode></header></response>"
+            ))),
+            ("interactions", httpx.Response(200, text=(
+                "<response><header><resultCode>20</resultCode></header></response>"
+            ))),
+        ):
+            with self.subTest(source=source), self.assertRaises(PublicIngestError) as raised:
+                await self.read(source, response)
+            self.assertTrue(raised.exception.fatal)
+            self.assertIsNone(raised.exception.status_code)
+
     async def test_http_and_transport_errors_are_sanitized(self):
         response = httpx.Response(429, json={"secret": "do-not-log"},
                                   headers={"Retry-After": "61"})

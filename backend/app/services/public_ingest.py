@@ -81,6 +81,15 @@ def _items_json(body: dict) -> list[dict]:
     return items
 
 
+def _check_result_code(header: dict) -> None:
+    result_code = str(header.get("resultCode", "")).strip()
+    if result_code in ("20", "22"):
+        # Rejections may contain only a header, without pagination/body data.
+        raise PublicIngestError("Public API access denied or request quota exceeded.", fatal=True)
+    if result_code != "00":
+        raise PublicIngestError("Public API returned an unsuccessful result code.")
+
+
 def _parse_json(response: httpx.Response) -> tuple[dict, dict, list[dict]]:
     try:
         payload = response.json()
@@ -91,8 +100,12 @@ def _parse_json(response: httpx.Response) -> tuple[dict, dict, list[dict]]:
     envelope = payload.get("response", payload)
     if not isinstance(envelope, dict):
         raise PublicIngestError("Invalid public JSON envelope.")
-    header, body = envelope.get("header"), envelope.get("body")
-    if not isinstance(header, dict) or not isinstance(body, dict):
+    header = envelope.get("header")
+    if not isinstance(header, dict):
+        raise PublicIngestError("Missing public JSON header or body.")
+    _check_result_code(header)
+    body = envelope.get("body")
+    if not isinstance(body, dict):
         raise PublicIngestError("Missing public JSON header or body.")
     return header, body, _items_json(body)
 
@@ -107,10 +120,14 @@ def _parse_xml(response: httpx.Response) -> tuple[dict, dict, list[dict]]:
         raise PublicIngestError("Invalid public XML response.") from None
     if root.tag != "response":
         raise PublicIngestError("Invalid public XML envelope.")
-    header_element, body_element = root.find("header"), root.find("body")
-    if header_element is None or body_element is None:
+    header_element = root.find("header")
+    if header_element is None:
         raise PublicIngestError("Missing public XML header or body.")
     header = {child.tag: child.text for child in header_element}
+    _check_result_code(header)
+    body_element = root.find("body")
+    if body_element is None:
+        raise PublicIngestError("Missing public XML header or body.")
     body = {child.tag: child.text for child in body_element if child.tag != "items"}
     items_element = body_element.find("items")
     rows = []
@@ -157,16 +174,9 @@ async def fetch_page(client: httpx.AsyncClient, source: str, page: int,
             retry_after=_retry_after(response.headers.get("Retry-After")),
         )
 
-    header, body, items = (
+    _, body, items = (
         _parse_json(response) if spec["format"] == "json" else _parse_xml(response)
     )
-    result_code = str(header.get("resultCode", "")).strip()
-    if result_code in ("20", "22"):
-        # Official access-denied/over-quota result codes are not
-        # an empty catalog page and should not be retried indefinitely.
-        raise PublicIngestError("Public API access denied or request quota exceeded.", fatal=True)
-    if result_code != "00":
-        raise PublicIngestError("Public API returned an unsuccessful result code.")
     total = _integer(body.get("totalCount"), "totalCount")
     returned_page = _integer(body.get("pageNo"), "pageNo")
     returned_size = _integer(body.get("numOfRows"), "numOfRows")
