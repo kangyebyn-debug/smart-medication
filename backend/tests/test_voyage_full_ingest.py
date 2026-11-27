@@ -169,7 +169,29 @@ class FullIngestTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(runner.time, "time", side_effect=lambda: now[0]):
             await self.worker.retry("voyage", operation, voyage=True)
             await self.worker.retry("voyage", operation, voyage=True)
-        self.assertEqual(calls, [1061.0, 1122.0])
+        pause = self.worker.request_pause
+        self.assertAlmostEqual(calls[0], 1000 + pause)
+        self.assertAlmostEqual(calls[1], 1000 + 2 * pause)
+
+    async def test_verified_paid_profile_is_pinned_and_below_documented_limits(self):
+        self.assertEqual(self.worker.request_pause, 6.1)
+        self.assertEqual(self.worker.checkpoint.config["request_pause"], 6.1)
+        self.assertEqual(self.worker.checkpoint.config["batch_items"], 100)
+        self.assertEqual(self.worker.checkpoint.config["batch_tokens"], 120000)
+        self.assertLess(120000 * 60 / self.worker.request_pause, 8_000_000)
+        self.assertLess(60 / self.worker.request_pause, 2000)
+        self.assertEqual(self.worker.max_retries, 5)
+
+    async def test_legacy_profile_keeps_61_second_fallback(self):
+        self.worker.checkpoint.close()
+        old_config = {**runner.CONFIG}
+        old_config.pop("request_pause")
+        with tempfile.TemporaryDirectory() as other:
+            legacy = runner.FullIngest(Path(other), checkpoint_config=old_config)
+            try:
+                self.assertEqual(legacy.request_pause, 61)
+            finally:
+                legacy.checkpoint.close()
 
     async def test_embedded_unacknowledged_resume_never_calls_voyage_again(self):
         self.seed(count=2, embedded=True)

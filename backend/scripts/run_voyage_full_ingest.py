@@ -30,8 +30,12 @@ CONFIG = {
     "schema": 1, "chunker": CHUNKER_VERSION, "model": "voyage-4",
     "dimension": 1024, "input_type": "document", "truncation": False,
     "index": "smart-medication-drugs", "namespace": "public-drugs",
-    "tokenizer_sha256": SHA256, "chunk_tokens": 7000, "batch_tokens": 7500,
+    # 2026-11-27: user registered payment; three public-only 114,040-token
+    # probes at >=6.1 s start intervals succeeded. This is a conservative
+    # operating profile, not proof of the account's full advertised 8M TPM.
+    "tokenizer_sha256": SHA256, "chunk_tokens": 7000, "batch_tokens": 120000,
     "batch_items": 100, "metadata_bytes": 38000, "source_page_size": 100,
+    "request_pause": 6.1,
     "sources": SOURCE_SPECS,
 }
 CONFIG["implementation_sha256"] = {
@@ -58,12 +62,13 @@ class StopRequested(Exception):
 
 
 class FullIngest:
-    def __init__(self, directory=DIRECTORY, *, max_retries=5, request_pause=61,
+    def __init__(self, directory=DIRECTORY, *, max_retries=5, request_pause=None,
                  source_pause=1, checkpoint_config=None):
         self.directory = directory
         self.checkpoint = Checkpoint(directory, checkpoint_config or CONFIG)
         self.max_retries = max_retries
-        self.request_pause = request_pause
+        self.request_pause = (self.checkpoint.config.get("request_pause", 61)
+                              if request_pause is None else request_pause)
         self.source_pause = source_pause
         self.phase = "preflight"
         self.status = "running"
@@ -103,6 +108,10 @@ class FullIngest:
             "ingestion_provider_tokens": ingestion_tokens, "preflight_provider_tokens": preflight_tokens,
             "model": CONFIG["model"], "dimension": CONFIG["dimension"],
             "index": CONFIG["index"], "namespace": CONFIG["namespace"],
+            "pacing": {"request_start_interval_seconds": self.request_pause,
+                       "batch_budget_tokens": self.checkpoint.config["batch_tokens"],
+                       "batch_max_documents": self.checkpoint.config["batch_items"],
+                       "concurrency": 1},
             "voyage_actual_billed_usd": None,
             "billing_note": "Usage/Costs dashboard not available to this API worker; do not infer actual billing.",
             "list_price_equivalent_usd_not_bill": round(counters["confirmed_provider_tokens"] / 1e6 * .06, 8),
