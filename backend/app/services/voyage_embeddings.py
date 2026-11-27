@@ -59,21 +59,9 @@ def _is_billing_failure(response: httpx.Response) -> bool:
         return True
     # Voyage can return a spending-cap failure as HTTP 429. Inspect only to
     # classify it; never propagate a provider message to logs or exceptions.
-    try:
-        payload = response.json()
-    except ValueError:
-        return False
-    if not isinstance(payload, dict):
-        return False
-    error = payload.get("error", payload)
-    if isinstance(error, dict):
-        description = " ".join(
-            str(error.get(field, "")) for field in ("code", "type", "message")
-        ).lower()
-    elif isinstance(error, str):
-        description = error.lower()
-    else:
-        return False
+    # Gateways may wrap the same error in detail/message/error, or return plain
+    # text. Inspect a bounded body internally without logging any part of it.
+    description = response.text[:65_536].lower()
     return any(marker in description for marker in (
         "billing", "payment", "insufficient credit", "insufficient_credits",
         "spending limit", "spending_limit", "hard limit", "hard_limit",

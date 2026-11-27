@@ -89,6 +89,17 @@ class VoyageEmbeddingsTests(unittest.IsolatedAsyncioTestCase):
                     await voyage.embed(["public text"])
             self.assertTrue(raised.exception.billing)
 
+    async def test_detail_and_plaintext_spending_caps_are_also_terminal(self):
+        errors = [response(429, {"detail": "Organization spending limit exceeded"}),
+                  httpx.Response(429, text="Monthly budget exhausted", request=httpx.Request("POST", URL))]
+        for failure in errors:
+            self.client.post.return_value = failure
+            async with VoyageEmbeddings(client=self.client) as voyage:
+                with self.assertRaises(VoyageError) as raised:
+                    await voyage.embed(["public text"])
+            self.assertTrue(raised.exception.billing)
+            self.assertTrue(raised.exception.fatal)
+
     async def test_malformed_or_incomplete_vectors_are_rejected(self):
         cases = [
             {"data": [{"index": 0, "embedding": vector()}], "usage": {"total_tokens": 0}},
