@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import Icon from "../components/Icon";
 import Spinner from "../components/Spinner";
+import ChatMessageContent from "../components/ChatMessageContent";
+import { getCandidateDisplayContent } from "../utils/chatCandidateMessage";
 
 export default function ChatPage({ session, onRequireAuth }) {
   const { messages, loading, loadError, actionError, busy, reload, send } = useChat(session, onRequireAuth);
@@ -25,6 +27,14 @@ export default function ChatPage({ session, onRequireAuth }) {
     if (await send(content)) {
       setDraft("");
       inputRef.current?.focus({ preventScroll: true });
+    }
+  }
+
+  async function cancelIdentification() {
+    if (disabled || getCandidateDisplayContent(messages.at(-1)) === null) return;
+    // 입력 중인 초안은 보존하고 기존 전송·취소 처리만 재사용한다.
+    if (await send("취소")) {
+      requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     }
   }
 
@@ -57,14 +67,23 @@ export default function ChatPage({ session, onRequireAuth }) {
               <p className="text-lg font-bold text-ink">등록한 약에 대해 질문해보세요</p>
               <p className="mt-2 text-base leading-7 text-muted">예: 등록한 약 사이에 병용금기가 있는지 알려주세요.</p>
             </div>
-          ) : messages.map((message) => (
-            <div key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-line bg-mint text-ink"}`}>
-                <p className={`mb-1.5 text-sm font-bold ${message.role === "user" ? "text-white" : "text-brand-dark"}`}>{message.role === "user" ? "나" : "복약 질문 AI"}</p>
-                <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{message.content}</p>
+          ) : messages.map((message, index) => {
+            const candidateContent = getCandidateDisplayContent(message);
+            return (
+              <div key={message.id} role="group" aria-label={message.role === "user" ? "나" : "복약 질문 AI"} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-line bg-mint text-ink"}`}>
+                  {message.role === "assistant"
+                    ? <ChatMessageContent content={candidateContent ?? message.content} />
+                    : <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{message.content}</p>}
+                  {candidateContent !== null && index === messages.length - 1 && (
+                    <button type="button" onClick={cancelIdentification} disabled={disabled} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-muted hover:border-brand hover:text-brand disabled:opacity-50">
+                      취소
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           {busy && <Spinner label="등록한 약의 병용금기 근거를 확인하고 답변을 준비하고 있습니다…" />}
         </div>
 
