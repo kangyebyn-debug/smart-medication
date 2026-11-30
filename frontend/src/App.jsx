@@ -58,6 +58,7 @@ export default function App() {
   const authLabel = auth.session ? "내 계정" : "로그인 · 회원가입";
   const navItems = NAV_ITEMS;
   const currentLabel = page === "auth" ? authLabel : navItems.find((item) => item.page === page)?.label || "홈";
+  const chatVisible = page === "chat" && Boolean(auth.session);
 
   return (
     <>
@@ -65,7 +66,7 @@ export default function App() {
       {page === "landing" ? (
         <LandingPage onNavigate={navigate} auth={auth} />
       ) : (
-        <div className={`app-layout${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+        <div className={`app-layout${sidebarCollapsed ? " sidebar-collapsed" : ""}${chatVisible ? " app-chat-layout" : ""}`}>
           <aside id="app-sidebar" className="app-sidebar text-ink" aria-label="앱 내비게이션">
             <div className="sidebar-brand px-[10px] pb-[22px]">
               <button
