@@ -11,3 +11,4 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 # https://ai.google.dev/gemini-api/docs/models
 # https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+PINECONE_API_KEY = os.getenv("PINECONE_API_KEY", "").strip()
