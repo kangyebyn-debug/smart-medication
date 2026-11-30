@@ -209,3 +209,6 @@ __marimo__/
 # Codex 전용 로컬 개발 지침 (git 비추적)
 AGENTS.md
 AGENTS.override.md
+
+# Claude 작업용 임시 디자인 참고 자료 (git 미추적)
+design-reference/
