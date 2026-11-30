@@ -11,8 +11,11 @@ export default function ChatPage({ session, onRequireAuth }) {
   const disabled = loading || busy || Boolean(loadError);
 
   useEffect(() => {
-    // 대화 영역만 이동해 페이지와 입력창의 위치는 유지한다.
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+    if (!logRef.current) return;
+    // 좁거나 낮은 화면에서는 채팅 전체가 유일한 스크롤 영역이다.
+    const page = logRef.current.closest(".chat-page");
+    const scroller = getComputedStyle(page).overflowY === "auto" ? page : logRef.current;
+    scroller.scrollTop = scroller.scrollHeight;
   }, [messages, busy]);
 
   async function submit(event) {
@@ -26,15 +29,15 @@ export default function ChatPage({ session, onRequireAuth }) {
   }
 
   return (
-    <section className="w-full space-y-[22px] break-keep">
-      <header>
+    <section className="chat-page flex min-h-0 w-full flex-1 flex-col gap-[22px] break-keep">
+      <header className="shrink-0">
         <p className="ui-eyebrow font-bold text-brand">등록약 기반 확인</p>
         <h1 className="ui-page-title text-2xl font-extrabold text-ink">복약 질문 AI</h1>
         <p className="text-base leading-[1.6] text-muted">등록한 약의 공공 DUR 병용금기 조회 결과를 바탕으로 답합니다.</p>
       </header>
 
       {(loadError || actionError) && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
+        <div role="alert" className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
           <span>{loadError || actionError}</span>
           <button type="button" onClick={reload} disabled={busy || loading} className="rounded-full border border-[#D8C6A3] bg-white px-3 py-1.5 text-sm font-semibold hover:bg-[#FDF8EE] disabled:opacity-50">
             대화 다시 불러오기
@@ -42,11 +45,11 @@ export default function ChatPage({ session, onRequireAuth }) {
         </div>
       )}
 
-      <div className="ui-glass-card min-w-0 rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
-        <h2 className="flex items-center gap-2.5 border-b border-line pb-4 text-[17px] font-bold text-ink">
+      <div className="chat-card ui-glass-card flex min-h-0 min-w-0 flex-1 flex-col rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
+        <h2 className="flex shrink-0 items-center gap-2.5 border-b border-line pb-4 text-[17px] font-bold text-ink">
           <Icon name="sparkles" size={20} className="text-brand" />대화
         </h2>
-        <div ref={logRef} role="log" aria-label="복약 질문 대화" aria-live="polite" aria-relevant="additions" aria-busy={loading || busy} tabIndex={0} className="my-5 max-h-[55dvh] min-h-[240px] space-y-5 overflow-y-auto overscroll-contain rounded-xl p-1">
+        <div ref={logRef} role="log" aria-label="복약 질문 대화" aria-live="polite" aria-relevant="additions" aria-busy={loading || busy} tabIndex={0} className="chat-log my-5 min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain rounded-xl p-1">
           {loading ? (
             <Spinner label="대화를 불러오는 중…" />
           ) : messages.length === 0 && !loadError ? (
@@ -65,7 +68,7 @@ export default function ChatPage({ session, onRequireAuth }) {
           {busy && <Spinner label="등록한 약의 병용금기 근거를 확인하고 답변을 준비하고 있습니다…" />}
         </div>
 
-        <form onSubmit={submit} className="border-t border-line pt-5">
+        <form onSubmit={submit} className="shrink-0 border-t border-line pt-5">
           <label htmlFor="chat-question" className="mb-2 block text-base font-semibold text-ink">질문</label>
           <div className="flex flex-wrap gap-3 sm:flex-nowrap">
             <input ref={inputRef} id="chat-question" type="text" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
