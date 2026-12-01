@@ -13,8 +13,8 @@ export default function ChatPage({ session, onRequireAuth }) {
 
   useEffect(() => {
     if (messages.length === 0 && !busy) return;
-    // 내부 스크롤 없이 최신 메시지가 보이도록 페이지 자체를 이동한다.
-    logRef.current?.lastElementChild?.scrollIntoView({ block: "end" });
+    // 페이지와 입력띠는 움직이지 않고 전체 폭의 메시지 영역만 이동한다.
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [messages, busy]);
 
   async function submit(event) {
@@ -36,27 +36,26 @@ export default function ChatPage({ session, onRequireAuth }) {
   }
 
   return (
-    <section className="chat-page w-full space-y-[22px] break-keep">
-      <header>
+    <section className="chat-fill-page flex min-h-0 w-full flex-1 flex-col break-keep">
+      <header className="mx-auto w-full max-w-[1150px] shrink-0 px-5 pb-[22px] pt-7 sm:px-8 sm:pt-9">
         <p className="ui-eyebrow font-bold text-brand">등록약 기반 확인</p>
         <h1 className="ui-page-title text-2xl font-extrabold text-ink">복약 질문 AI</h1>
         <p className="text-base leading-[1.6] text-muted">등록한 약의 공공 DUR 병용금기 조회 결과를 바탕으로 답합니다.</p>
       </header>
 
       {(loadError || actionError) && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
-          <span>{loadError || actionError}</span>
-          <button type="button" onClick={reload} disabled={busy || loading} className="rounded-full border border-[#D8C6A3] bg-white px-3 py-1.5 text-sm font-semibold hover:bg-[#FDF8EE] disabled:opacity-50">
-            대화 다시 불러오기
-          </button>
+        <div className="mx-auto w-full max-w-[1150px] shrink-0 px-5 pb-[22px] sm:px-8">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
+            <span>{loadError || actionError}</span>
+            <button type="button" onClick={reload} disabled={busy || loading} className="rounded-full border border-[#D8C6A3] bg-white px-3 py-1.5 text-sm font-semibold hover:bg-[#FDF8EE] disabled:opacity-50">
+              대화 다시 불러오기
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="chat-card ui-glass-card min-w-0 rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
-        <h2 className="flex items-center gap-2.5 border-b border-line pb-4 text-[17px] font-bold text-ink">
-          <Icon name="sparkles" size={20} className="text-brand" />대화
-        </h2>
-        <div ref={logRef} role="log" aria-label="복약 질문 대화" aria-live="polite" aria-relevant="additions" aria-busy={loading || busy} tabIndex={0} className="chat-log my-5 space-y-5 rounded-xl p-1">
+      <div ref={logRef} role="log" aria-label="복약 질문 대화" aria-live="polite" aria-relevant="additions" aria-busy={loading || busy} tabIndex={0} className="chat-fill-log min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto flex w-full max-w-[1150px] flex-col gap-5 px-5 py-5 sm:px-8">
           {loading ? (
             <Spinner label="대화를 불러오는 중…" />
           ) : messages.length === 0 && !loadError ? (
@@ -81,8 +80,10 @@ export default function ChatPage({ session, onRequireAuth }) {
           })}
           {busy && <Spinner label="등록한 약의 병용금기 근거를 확인하고 답변을 준비하고 있습니다…" />}
         </div>
+      </div>
 
-        <form onSubmit={submit} className="border-t border-line pt-5">
+      <form onSubmit={submit} className="shrink-0 border-t border-line">
+        <div className="mx-auto w-full max-w-[1150px] px-5 py-5 sm:px-8">
           <label htmlFor="chat-question" className="mb-2 block text-base font-semibold text-ink">질문</label>
           <div className="flex flex-wrap gap-3 sm:flex-nowrap">
             <input ref={inputRef} id="chat-question" type="text" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
@@ -93,8 +94,8 @@ export default function ChatPage({ session, onRequireAuth }) {
             </button>
           </div>
           <p id="chat-question-help" className="mt-3 text-sm leading-6 text-muted">현재 ‘나의 약’에 등록된 약 조합만 확인합니다.</p>
-        </form>
-      </div>
+        </div>
+      </form>
     </section>
   );
 }
