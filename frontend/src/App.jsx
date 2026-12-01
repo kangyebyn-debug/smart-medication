@@ -58,6 +58,7 @@ export default function App() {
   const authLabel = auth.session ? "내 계정" : "로그인 · 회원가입";
   const navItems = NAV_ITEMS;
   const currentLabel = page === "auth" ? authLabel : navItems.find((item) => item.page === page)?.label || "홈";
+  const chatFill = page === "chat" && Boolean(auth.session);
 
   return (
     <>
@@ -65,7 +66,7 @@ export default function App() {
       {page === "landing" ? (
         <LandingPage onNavigate={navigate} auth={auth} />
       ) : (
-        <div className={`app-layout${sidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+        <div className={`app-layout${sidebarCollapsed ? " sidebar-collapsed" : ""}${chatFill ? " chat-fill-shell" : ""}`}>
           <aside id="app-sidebar" className="app-sidebar text-ink" aria-label="앱 내비게이션">
             <div className="sidebar-brand px-[10px] pb-[22px]">
               <button
@@ -146,7 +147,7 @@ export default function App() {
               </div>
             </header>
 
-            <main id="main-content" className={`mx-auto w-full px-5 py-7 sm:px-8 sm:pb-[60px] sm:pt-9 ${page === "home" ? "max-w-none" : "max-w-[1150px]"}`}>
+            <main id="main-content" className={chatFill ? "chat-fill-main w-full" : `mx-auto w-full px-5 py-7 sm:px-8 sm:pb-[60px] sm:pt-9 ${page === "home" ? "max-w-none" : "max-w-[1150px]"}`}>
               {page === "home" && (
                 <HomePage myDrugsHook={myDrugsHook} signedIn={Boolean(auth.session)} onNavigate={navigate} />
               )}

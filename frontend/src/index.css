@@ -221,6 +221,54 @@ button:disabled {
   flex: 999 1 560px;
 }
 
+/* 카드 없이 본문 전체를 채우며 메시지만 스크롤하고 입력띠는 마지막에 둔다. */
+.chat-fill-shell {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.chat-fill-shell .app-sidebar {
+  height: auto;
+  min-height: 0;
+}
+
+.chat-fill-shell .app-main {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-fill-shell .app-main > header {
+  flex-shrink: 0;
+}
+
+.chat-fill-main {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* 기존 모바일 내비게이션 배치만 연결한다. 스크롤 구조는 모든 크기에서 같다. */
+@media (max-width: 900px) {
+  .chat-fill-shell {
+    flex-direction: column;
+  }
+
+  .chat-fill-shell .app-sidebar {
+    flex: 0 0 auto;
+  }
+
+  .chat-fill-shell .app-main {
+    width: 100%;
+    flex: 1;
+  }
+}
+
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
