@@ -9,7 +9,9 @@ import httpx
 from fastapi import HTTPException
 
 from app.services import gemini_rag as rag
-from app.services.voyage_dataset import EASY_SOURCE
+from app.services.voyage_dataset import (
+    DUR_SOURCE, EASY_SOURCE, INTERACTION_SOURCE, PERMIT_SOURCE,
+)
 
 
 AsyncClient = httpx.AsyncClient
@@ -67,8 +69,51 @@ class GeminiRagTests(unittest.IsolatedAsyncioTestCase):
         answer = await self.generate(upstream)
         self.assertTrue(answer.startswith("시험용 효능이 확인됐습니다."))
         self.assertIn(f"조회 범위: {EVIDENCE['scope']}", answer)
-        self.assertIn(f"공식 출처: {EASY_SOURCE}", answer)
+        self.assertIn("출처: 식품의약품안전처 e약은요", answer)
+        self.assertNotIn(EASY_SOURCE, answer)
+        self.assertNotIn("공식 출처:", answer)
         self.assertTrue(answer.endswith(rag.DISCLAIMER))
+
+    def test_display_names_cover_every_allowed_source_without_changing_urls(self):
+        self.assertEqual(set(rag.SOURCE_DISPLAY_NAMES), set(rag.ALLOWED_SOURCES))
+        self.assertEqual(rag.SOURCE_DISPLAY_NAMES, {
+            EASY_SOURCE: "식품의약품안전처 e약은요",
+            PERMIT_SOURCE: "식품의약품안전처 의약품 제품 허가정보",
+            DUR_SOURCE: "식품의약품안전처 DUR 품목정보",
+            INTERACTION_SOURCE: "식품의약품안전처 DUR 병용금기 정보",
+        })
+
+    async def test_unmapped_allowed_source_never_calls_gemini_or_exposes_url(self):
+        names = {source: name for source, name in rag.SOURCE_DISPLAY_NAMES.items()
+                 if source != EASY_SOURCE}
+        with patch.object(rag, "SOURCE_DISPLAY_NAMES", names), patch.object(rag.httpx, "AsyncClient") as client:
+            with self.assertRaises(HTTPException) as caught:
+                await rag.generate_rag_reply("질문", copy.deepcopy(EVIDENCE))
+        self.assertEqual(caught.exception.status_code, 502)
+        self.assertEqual(caught.exception.detail, "공공 의약품 검색 근거를 확인할 수 없습니다.")
+        self.assertNotIn(EASY_SOURCE, caught.exception.detail)
+        client.assert_not_called()
+
+    async def test_display_name_order_is_fixed_when_evidence_order_changes(self):
+        evidence = copy.deepcopy(EVIDENCE)
+        evidence["chunks"] = []
+        for index, source in enumerate((DUR_SOURCE, INTERACTION_SOURCE, EASY_SOURCE, PERMIT_SOURCE)):
+            kind = "병용금기" if source == INTERACTION_SOURCE else "효능효과"
+            evidence["chunks"].append({
+                **EVIDENCE["chunks"][0], "evidence_id": f"public-{index}",
+                "chunk_type": kind, "source": source,
+                "text": f"약품명: 가상약A\n품목코드: 111\n정보 유형: {kind}\n시험용 근거",
+            })
+        expected = (
+            "출처: 식품의약품안전처 e약은요, 식품의약품안전처 의약품 제품 허가정보, "
+            "식품의약품안전처 DUR 품목정보, 식품의약품안전처 DUR 병용금기 정보"
+        )
+        for chunks in (evidence["chunks"], list(reversed(evidence["chunks"]))):
+            changed = {**evidence, "chunks": chunks}
+            ids = [chunk["evidence_id"] for chunk in chunks]
+            answer = await self.generate(lambda _request: httpx.Response(200, json=model_response(ids)), changed)
+            self.assertEqual(next(line for line in answer.splitlines() if line.startswith("출처:")), expected)
+            self.assertNotIn("https://", answer)
 
     async def test_missing_extra_or_duplicate_evidence_id_is_rejected(self):
         for ids in ([], ["other"], ["public-1", "other"], ["public-1", "public-1"]):
