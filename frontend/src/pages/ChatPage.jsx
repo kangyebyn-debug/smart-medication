@@ -12,9 +12,19 @@ export default function ChatPage({ session, onRequireAuth }) {
   const disabled = loading || busy || Boolean(loadError);
 
   useEffect(() => {
-    if (messages.length === 0 && !busy) return;
-    // 페이지와 입력띠는 움직이지 않고 전체 폭의 메시지 영역만 이동한다.
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+    const shortScreen = window.matchMedia("(max-width: 900px), (max-height: 720px)");
+    function moveToLatest() {
+      if (messages.length === 0 && !busy) return;
+      if (shortScreen.matches) {
+        // sticky 입력띠의 문서 공간까지 내려 마지막 말풍선이 띠 위에 보이게 한다.
+        window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      } else if (logRef.current) {
+        logRef.current.scrollTop = logRef.current.scrollHeight;
+      }
+    }
+    moveToLatest();
+    shortScreen.addEventListener("change", moveToLatest);
+    return () => shortScreen.removeEventListener("change", moveToLatest);
   }, [messages, busy]);
 
   async function submit(event) {
@@ -82,7 +92,7 @@ export default function ChatPage({ session, onRequireAuth }) {
         </div>
       </div>
 
-      <form onSubmit={submit} className="shrink-0 border-t border-line">
+      <form onSubmit={submit} className="chat-fill-composer shrink-0 border-t border-line">
         <div className="mx-auto w-full max-w-[1150px] px-5 py-5 sm:px-8">
           <label htmlFor="chat-question" className="mb-2 block text-base font-semibold text-ink">질문</label>
           <div className="flex flex-wrap gap-3 sm:flex-nowrap">

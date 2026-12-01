@@ -253,7 +253,7 @@ button:disabled {
   overflow: hidden;
 }
 
-/* 기존 모바일 내비게이션 배치만 연결한다. 스크롤 구조는 모든 크기에서 같다. */
+/* 기존 모바일 내비게이션의 상단 배치를 연결한다. */
 @media (max-width: 900px) {
   .chat-fill-shell {
     flex-direction: column;
@@ -266,6 +266,43 @@ button:disabled {
   .chat-fill-shell .app-main {
     width: 100%;
     flex: 1;
+  }
+}
+
+/* A안: 낮은 화면에서는 페이지 하나만 스크롤하고 입력띠만 하단에 남긴다. */
+@media (max-width: 900px), (max-height: 720px) {
+  /* 320px 화면에서도 페이지 스크롤바 폭만큼 줄어든 가용 폭에 맞춘다. */
+  body:has(.chat-fill-shell) {
+    min-width: 0;
+  }
+
+  .chat-fill-shell {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .chat-fill-shell .app-sidebar {
+    position: static;
+  }
+
+  .chat-fill-shell .app-main,
+  .chat-fill-main {
+    overflow: visible;
+  }
+
+  .chat-fill-log {
+    flex: 1 0 auto;
+    overflow: visible;
+    overscroll-behavior: auto;
+  }
+
+  .chat-fill-composer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--color-surface);
   }
 }
 
