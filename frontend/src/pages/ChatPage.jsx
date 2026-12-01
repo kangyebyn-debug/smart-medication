@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import Icon from "../components/Icon";
 import Spinner from "../components/Spinner";
-import ChatMessageContent from "../components/ChatMessageContent";
 import { getCandidateDisplayContent } from "../utils/chatCandidateMessage";
 
 export default function ChatPage({ session, onRequireAuth }) {
@@ -70,9 +69,7 @@ export default function ChatPage({ session, onRequireAuth }) {
             return (
               <div key={message.id} role="group" aria-label={message.role === "user" ? "나" : "복약 질문 AI"} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-line bg-mint text-ink"}`}>
-                  {message.role === "assistant"
-                    ? <ChatMessageContent content={candidateContent ?? message.content} />
-                    : <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{message.content}</p>}
+                  <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{candidateContent ?? message.content}</p>
                   {candidateContent !== null && index === messages.length - 1 && (
                     <button type="button" onClick={cancelIdentification} disabled={disabled} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-muted hover:border-brand hover:text-brand disabled:opacity-50">
                       취소
