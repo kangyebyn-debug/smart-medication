@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "../hooks/useChat";
 import Icon from "../components/Icon";
 import Spinner from "../components/Spinner";
+import ChatAnswer from "../components/ChatAnswer";
 import { getCandidateDisplayContent } from "../utils/chatCandidateMessage";
 
 export default function ChatPage({ session, onRequireAuth }) {
@@ -10,6 +11,7 @@ export default function ChatPage({ session, onRequireAuth }) {
   const logRef = useRef(null);
   const inputRef = useRef(null);
   const disabled = loading || busy || Boolean(loadError);
+  const candidateDisabled = disabled || Boolean(actionError);
 
   useEffect(() => {
     const shortScreen = window.matchMedia("(max-width: 900px), (max-height: 720px)");
@@ -38,9 +40,13 @@ export default function ChatPage({ session, onRequireAuth }) {
   }
 
   async function cancelIdentification() {
-    if (disabled || getCandidateDisplayContent(messages.at(-1)) === null) return;
+    await selectCandidate("취소");
+  }
+
+  async function selectCandidate(content) {
+    if (candidateDisabled || getCandidateDisplayContent(messages.at(-1)) === null) return;
     // 입력 중인 초안은 보존하고 기존 전송·취소 처리만 재사용한다.
-    if (await send("취소")) {
+    if (await send(content)) {
       requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     }
   }
@@ -78,9 +84,13 @@ export default function ChatPage({ session, onRequireAuth }) {
             return (
               <div key={message.id} role="group" aria-label={message.role === "user" ? "나" : "복약 질문 AI"} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-line bg-mint text-ink"}`}>
-                  <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{candidateContent ?? message.content}</p>
+                  {message.role === "user" ? (
+                    <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{message.content}</p>
+                  ) : (
+                    <ChatAnswer content={candidateContent ?? message.content} candidate={candidateContent !== null} onSelect={candidateContent !== null && index === messages.length - 1 ? selectCandidate : undefined} disabled={candidateDisabled} />
+                  )}
                   {candidateContent !== null && index === messages.length - 1 && (
-                    <button type="button" onClick={cancelIdentification} disabled={disabled} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-muted hover:border-brand hover:text-brand disabled:opacity-50">
+                    <button type="button" onClick={cancelIdentification} disabled={candidateDisabled} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-muted hover:border-brand hover:text-brand disabled:opacity-50">
                       취소
                     </button>
                   )}
