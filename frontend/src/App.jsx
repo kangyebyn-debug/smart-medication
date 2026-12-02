@@ -59,6 +59,8 @@ export default function App() {
   const navItems = NAV_ITEMS;
   const currentLabel = page === "auth" ? authLabel : navItems.find((item) => item.page === page)?.label || "홈";
   const chatFill = page === "chat" && Boolean(auth.session);
+  const showsAuthPage = page === "auth" || (!auth.session && (page === "my-drugs" || page === "chat"));
+  const PageTitle = page === "home" || showsAuthPage ? "p" : "h1";
 
   return (
     <>
@@ -136,13 +138,9 @@ export default function App() {
           </aside>
 
           <div className="app-main min-w-0">
-            <header className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
-              <div className="flex items-center gap-2 text-xs font-medium text-muted">
-                <span>스마트 메디케이션</span>
-                <Icon name="chevronRight" size={14} />
-                <span className="font-semibold text-ink">{currentLabel}</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
+            <header className="flex min-h-[68px] items-center justify-between gap-3 px-5 py-3 sm:px-8">
+              <PageTitle className="shrink-0 whitespace-nowrap text-xl font-extrabold text-ink">{currentLabel}</PageTitle>
+              <div className="flex min-w-0 flex-1 items-center justify-end">
                 <HeaderAuth auth={auth} onSignIn={() => navigate("auth")} onOpenAccount={() => navigate("auth")} />
               </div>
             </header>

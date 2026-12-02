@@ -45,14 +45,6 @@ export default function MyDrugsPage({ myDrugsHook, onGoSearch }) {
     );
   }
 
-  const pageHeader = (
-    <header>
-      <p className="ui-eyebrow font-bold text-brand">복용 목록</p>
-      <h1 className="ui-page-title font-extrabold text-ink">나의 약</h1>
-      <p className="break-keep text-base leading-[1.6] text-muted">등록한 약은 로그인한 계정에 저장되어 다른 기기에서도 확인할 수 있습니다.</p>
-    </header>
-  );
-
   const actionFeedback = actionError && (
     <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
       <span>{actionError}</span>
@@ -63,7 +55,6 @@ export default function MyDrugsPage({ myDrugsHook, onGoSearch }) {
   if (loading) {
     return (
       <section className="w-full space-y-[22px]">
-        {pageHeader}
         <Spinner label="저장한 약을 불러오는 중…" />
       </section>
     );
@@ -72,7 +63,6 @@ export default function MyDrugsPage({ myDrugsHook, onGoSearch }) {
   if (loadError) {
     return (
       <section className="w-full space-y-[22px]">
-        {pageHeader}
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
           <span>{loadError}</span>
           <button type="button" onClick={reload} className="rounded-full border border-[#D8C6A3] bg-white px-3 py-1.5 text-sm font-semibold hover:bg-[#FDF8EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">다시 불러오기</button>
@@ -84,7 +74,6 @@ export default function MyDrugsPage({ myDrugsHook, onGoSearch }) {
   if (myDrugs.length === 0) {
     return (
       <section className="w-full space-y-[22px]">
-        {pageHeader}
         {actionFeedback}
         <div className="ui-glass-card rounded-[22px] border p-6 text-center sm:px-7 sm:py-[26px]">
           <span aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#D8EFE1] bg-mint text-brand"><Icon name="bookmark" size={26} /></span>
@@ -104,7 +93,6 @@ export default function MyDrugsPage({ myDrugsHook, onGoSearch }) {
 
   return (
     <section className="w-full space-y-[22px]">
-      {pageHeader}
       {actionFeedback}
       <div className="ui-glass-card rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
         <div className="flex flex-wrap items-center justify-between gap-2">

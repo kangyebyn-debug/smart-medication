@@ -88,12 +88,6 @@ export default function SearchPage({ myDrugsHook, initialQuery = "" }) {
 
   return (
     <section className="mx-auto w-full max-w-[1150px] space-y-[22px]">
-      <header>
-        <p className="ui-eyebrow font-bold text-brand">의약품 정보</p>
-        <h1 className="ui-page-title font-bold text-ink">약품 검색</h1>
-        <p className="break-keep text-base leading-[1.6] text-muted">제품명을 검색하고 공식 의약품 정보와 조회된 주의사항을 확인하세요.</p>
-      </header>
-
       <div className="ui-glass-card rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
         <label htmlFor="drug-search" className="mb-2 block text-sm font-semibold text-ink">약품명</label>
         <div className="relative">

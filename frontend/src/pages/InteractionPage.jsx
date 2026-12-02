@@ -100,11 +100,6 @@ export default function InteractionPage({ myDrugsHook }) {
 
   return (
     <section className="mx-auto w-full max-w-[1150px] space-y-[22px]">
-      <header>
-        <p className="ui-eyebrow font-bold text-brand">함께 복용하기 전</p>
-        <h1 className="ui-page-title font-bold text-ink">병용금기 확인</h1>
-        <p className="break-keep text-base leading-[1.6] text-muted">두 약품을 선택하면 공공 DUR에서 조회되는 병용금기 항목을 확인합니다.</p>
-      </header>
       <div className="ui-glass-card rounded-[22px] border p-5 sm:px-7 sm:py-[26px]">
         <h2 className="text-[17px] font-bold text-ink">비교할 약품</h2>
 

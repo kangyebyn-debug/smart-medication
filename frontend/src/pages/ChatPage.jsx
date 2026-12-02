@@ -53,12 +53,6 @@ export default function ChatPage({ session, onRequireAuth }) {
 
   return (
     <section className="chat-fill-page flex min-h-0 w-full flex-1 flex-col break-keep">
-      <header className="mx-auto w-full max-w-[1150px] shrink-0 px-5 pb-[22px] pt-7 sm:px-8 sm:pt-9">
-        <p className="ui-eyebrow font-bold text-brand">등록약 기반 확인</p>
-        <h1 className="ui-page-title text-2xl font-extrabold text-ink">복약 질문 AI</h1>
-        <p className="text-base leading-[1.6] text-muted">등록한 약의 공공 DUR 병용금기 조회 결과를 바탕으로 답합니다.</p>
-      </header>
-
       {(loadError || actionError) && (
         <div className="mx-auto w-full max-w-[1150px] shrink-0 px-5 pb-[22px] sm:px-8">
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#EEDFC3] bg-[#FDF8EE] p-4 text-base text-[#815511]">
