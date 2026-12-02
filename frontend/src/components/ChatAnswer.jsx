@@ -18,14 +18,14 @@ export default function ChatAnswer({ content, candidate = false, onSelect, disab
                   </span>
                 </>
               );
-              const rowClass = `flex items-start gap-2 ${candidate ? "min-h-11 rounded-xl border border-transparent px-2 py-2" : ""}`;
+              const rowClass = `flex items-start gap-2 ${candidate ? "min-h-11 rounded-xl border px-2 py-2" : ""}`;
               return (
                 <li key={itemIndex} value={Number(item.number)}>
                   {candidate && onSelect ? (
-                    <button type="button" aria-label={`${item.number}번 선택: ${item.text}`} onClick={() => onSelect(item.number)} disabled={disabled} className={`${rowClass} w-full text-left hover:border-brand hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:hover:border-transparent disabled:hover:bg-transparent`}>
+                    <button type="button" aria-label={`${item.number}번 선택: ${item.text}`} onClick={() => onSelect(item.number)} disabled={disabled} className={`${rowClass} w-full border-line bg-surface text-left enabled:cursor-pointer enabled:hover:border-brand enabled:hover:bg-mint enabled:focus-visible:border-brand enabled:focus-visible:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50`}>
                       {row}
                     </button>
-                  ) : <div className={rowClass}>{row}</div>}
+                  ) : <div className={`${rowClass}${candidate ? " border-transparent" : ""}`}>{row}</div>}
                 </li>
               );
             })}

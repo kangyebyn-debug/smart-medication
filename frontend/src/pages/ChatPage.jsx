@@ -77,7 +77,7 @@ export default function ChatPage({ session, onRequireAuth }) {
             const candidateContent = getCandidateDisplayContent(message);
             return (
               <div key={message.id} role="group" aria-label={message.role === "user" ? "나" : "복약 질문 AI"} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-line bg-mint text-ink"}`}>
+                <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[85%] sm:px-5 sm:py-4 ${message.role === "user" ? "rounded-tr-sm bg-brand text-white" : "rounded-tl-sm border border-brand-dark bg-white text-ink"}`}>
                   {message.role === "user" ? (
                     <p className="whitespace-pre-wrap break-words text-base leading-7 [overflow-wrap:anywhere]">{message.content}</p>
                   ) : (
@@ -98,7 +98,7 @@ export default function ChatPage({ session, onRequireAuth }) {
 
       <form onSubmit={submit} className="chat-fill-composer shrink-0 border-t border-line">
         <div className="mx-auto w-full max-w-[1150px] px-5 py-5 sm:px-8">
-          <label htmlFor="chat-question" className="mb-2 block text-base font-semibold text-ink">질문</label>
+          <label htmlFor="chat-question" className="sr-only">질문</label>
           <div className="flex flex-wrap gap-3 sm:flex-nowrap">
             <input ref={inputRef} id="chat-question" type="text" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
               if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault();
