@@ -1,6 +1,92 @@
 # 복약 질문 AI 채팅 UI 개선 기록
 
-## 현재 동작 — 29장 AI 답변 가독성 (2026.12.01)
+## 현재 동작 — 30장 상단 한 줄 통합·채팅 다듬기 (2026.12.02)
+
+승인 시안 `design-reference/J_top_bar_one_line.png`의 **가운데 A안**을 적용했다. `git fetch origin` 후 최신 `origin/main` `769f19d037f20f0b78e901960fd761815d05b17c`에서 시작했다. `frontend-design` 지침은 새 시안·폰트·토큰을 만들지 않고 승인된 한 줄 구조와 기존 D안 색상·간격을 유지하며 캡처를 비교하는 데 사용했다.
+
+### 구현 지점과 범위
+
+- `App.jsx`: 경로 표시를 없애고 `currentLabel`을 `text-xl font-extrabold text-ink` 한 줄 제목으로 표시한다. 계정 영역은 남는 폭 안에서 긴 이메일만 줄임 표시한다. 정상 상단 높이는 68px이며, 390px의 긴 가상 이메일에서 기존 두 줄 94px이던 상단도 68px로 줄었다.
+- `SearchPage.jsx`·`InteractionPage.jsx`·`MyDrugsPage.jsx`·`ChatPage.jsx`: eyebrow·본문 h1·설명 블록을 통째로 삭제했다. 나의 약의 loading/error/empty/populated 네 반환 경로에서 공통 제목을 모두 제거했다. 삭제한 설명은 다른 곳에 옮기지 않았고, 새 안내도 추가하지 않았다.
+- 이 네 화면은 상단 제목이 h1이다. 홈·계정/로그인, 비로그인 보호 화면의 실제 `AuthPage` fallback은 상단을 p로 두고 기존 본문 h1을 유지한다. 홈·계정 본문, `main` 여백·카드·skip link·이동 로직·계정 드롭다운 동작은 바꾸지 않았다. 랜딩과 사이드바의 기존 준비 중 카드는 그대로다.
+- `ChatPage.jsx`: AI 말풍선만 `bg-white border-brand-dark`(#146A45, 1px)로 바꿨다. 사용자 말풍선·모서리·폭·padding과 29장 출처 점선·면책·품목코드 토큰은 그대로다. 흰 배경에서 별도의 대비 토큰 변경은 하지 않았다.
+- `ChatAnswer.jsx`: 최신 후보 버튼에 기본 `border-line bg-surface`와 `cursor-pointer`, 활성 hover·키보드 focus에 `border-brand bg-mint`를 적용했다. disabled는 기존 opacity 0.5와 전역 금지 커서를 유지하며 hover 색이 바뀌지 않는다. 지난 후보는 일반 div이며 투명 테두리·배경으로 기존 행 크기를 유지한다. 선택 조건·숫자 전송·초안·중복 방지·오류 잠금·접근성 이름은 변경하지 않았다.
+- 입력창의 `질문` label을 지우지 않고 `sr-only`로 숨겼다. 입력·전송·도움말·위아래 20px padding은 유지했고 입력띠 높이만 정확히 32px 줄었다.
+- 백엔드·`useChat.js`·스크롤 CSS는 diff가 없다. 너비 900px 이하 또는 높이 720px 이하의 페이지 단일 스크롤·sticky 입력띠와, 그 밖의 로그 전용 스크롤을 유지했다. 오류 배너도 메시지 위 기존 위치다. `docs/01~08`은 별도 관리 원칙에 따라 수정하지 않았다. `docs/04_UI_설계서.md`의 앱 셸/채팅 시안 설명은 문서 관리자 측에서 이번 A안으로 동기화할 대상이다.
+
+### 검증 방식과 결과
+
+실제 계정·키·건강정보·Supabase 쓰기·공공 API·Gemini 호출 없이, Chromium에서 **가상 로그인·가상 대화 15개·가로챈 API**로 검증했다. 사용자 서버는 건드리지 않고 별도 Vite 5174를 사용했다. 모든 캡처·스크립트·JSON은 Git 제외 경로 `backend/.cache/top-bar-one-line/`에만 있다.
+
+```powershell
+cd D:\Project_KYB\smart-medication\frontend
+node --test tests/*.test.js
+npm run lint
+npm run build
+```
+
+- 기존 테스트 **11개**, ESLint, 프로덕션 빌드 통과. 기존 500kB 청크 경고는 남는다(JS 508.30kB). 백엔드는 변경 없음만 확인했으며 pytest는 재실행하지 않았다.
+- 6개 화면 × 1440×900·390×844 전후 **24장**과 홈·계정 본문 별도 캡처를 남겼다. 변경 전/후 모두 화면당 h1은 정확히 1개다. 변경 후 정상 상단은 12조합 모두 68px이며 breadcrumb는 없다.
+
+| 화면 | 1440×900 h1 개수 전 → 후 | 390×844 h1 개수 전 → 후 | 최종 h1 위치 |
+|---|---:|---:|---|
+| 홈 | 1 → 1 | 1 → 1 | 기존 본문 |
+| 약품 검색 | 1 → 1 | 1 → 1 | 상단 |
+| 병용금기 확인 | 1 → 1 | 1 → 1 | 상단 |
+| 나의 약 | 1 → 1 | 1 → 1 | 상단 |
+| 내 계정 | 1 → 1 | 1 → 1 | 기존 본문 |
+| 복약 질문 AI | 1 → 1 | 1 → 1 | 상단 |
+
+- 홈·계정 본문 캡처는 데스크톱 2쌍 픽셀 차이 0이다. 모바일 2쌍은 같은 크기·내용·배치이며, 상단 높이 변화에 따른 셸 그라데이션/반투명 카드의 RGB 채널당 최대 2 차이만 있었다. 본문 코드는 변경하지 않았다.
+- 320px에서 긴 가상 이메일의 채팅·내 계정, 비로그인 검색·병용금기·나의 약 안내·로그인/회원가입 제목을 확인했다. 정상 상단 68px, 제목/계정 간 겹침·페이지 가로 넘침 없음. `나의 약` fallback과 채팅에서 로그아웃한 후의 fallback 모두 상단 p·본문 h1 하나다. 나의 약 정상 목록·조회 오류에서도 h1 하나를 확인했다.
+- 계정 드롭다운의 첫 항목 포커스·Escape·바깥 클릭 닫기·내 계정 이동과 `#main-content` 건너뛰기를 확인했다. **기존 오류 표시 예외**: 로그아웃 실패 알림이 나오면 320px 상단은 90px이다. 오류 문구를 숨기거나 위치를 바꾸는 계정 동작 수정은 하지 않았으므로, 68px은 정상 상태 기준이다.
+- 작은 화면 844×390·720×450·320×640·390×844의 맨 위/중간/맨 아래에서 입력띠 전체 표시·로그 scrollTop 0·페이지 단일 스크롤·가로 넘침 없음, 입력·전송·초안 비우기·새 마지막 말풍선이 띠 위에 보임을 확인했다.
+- 최신 후보 3개만 버튼이며 지난 후보는 버튼 0개다. 기본 배경 #FBFDFC·line 테두리, hover/focus #EAF6EF·#1F8A5E 테두리, disabled opacity 0.5를 실제 computed style로 확인했다. 전역 파란 focus outline도 유지한다. 클릭 연타는 숫자 1 한 번만 전송됐고, Enter/Space는 각각 2/3을 전송했다. 초안 보존·성공 후 입력 포커스·503 후 후보 잠금·재조회 후 해제를 확인했다.
+- `질문` label은 1×1px sr-only이며 입력의 접근성 이름은 그대로다. AI는 흰 배경·#146A45 1px, 지난 후보는 투명 배경·투명 테두리임을 확인했다.
+
+### 12개 크기 실측 — 29장 동일 가상 본문과 비교
+
+전 값은 최신 29장 코드에서 **같은 15개 본문**으로 다시 측정했다(1440×900·390×844·844×390은 아래 29장 기록과 일치). 후에도 메시지 내용 높이는 모두 동일하다. 단위 px이며 상세 좌표는 `measurements.json`, 상호작용 결과는 `behavior.json`에 보관했다.
+
+| 화면 | 모드 | 문서 높이 전 → 후 | 로그 표시 높이 전 → 후 | 입력띠 높이 전 → 후 |
+|---|---|---:|---:|---:|
+| 1440×900 | 넓음 | 900 → 900 | 529 → 707 | 157 → 125 |
+| 1920×1080 | 넓음 | 1080 → 1080 | 709 → 887 | 157 → 125 |
+| 1024×768 | 넓음 | 768 → 768 | 397 → 575 | 157 → 125 |
+| 901×800 | 넓음 | 800 → 800 | 429 → 607 | 157 → 125 |
+| 900×800 | 낮음 | 4379 → 4200 | 3873 → 3873 | 157 → 125 |
+| 768×1024 | 낮음 | 4743 → 4564 | 4237 → 4237 | 157 → 125 |
+| 640×900 | 낮음 | 5191 → 5012 | 4685 → 4685 | 157 → 125 |
+| 639×900 | 낮음 | 4871 → 4700 | 4313 → 4313 | 217 → 185 |
+| 390×844 | 낮음 | 6253 → 6031 | 5629 → 5629 | 217 → 185 |
+| 320×640 | 낮음 | 7877 → 7655 | 7253 → 7253 | 217 → 185 |
+| 844×390 | 낮음 | 4575 → 4396 | 4069 → 4069 | 157 → 125 |
+| 720×450 | 낮음 | 4939 → 4760 | 4433 → 4433 | 157 → 125 |
+
+넓은 화면 네 크기의 로그 가용 높이는 **178px 증가**했다(본문 제목 약 146px + label 32px). 낮은 모드는 원래 로그가 전체 내용 높이로 늘어나는 구조이므로 로그 높이 자체는 같고, 제목·label·좁은 화면 상단 줄바꿈 제거만큼 문서 높이가 171~222px 줄었다. 낮은 화면의 로그 높이가 늘었다고 해석하지 않는다. 입력띠는 모든 크기에서 32px 작아지고 기존 최소 화면 높이와 하단 배치를 유지한다.
+
+### 시안·전후 캡처
+
+왼쪽은 **J 이미지 가운데 A안만 자른 시안**, 오른쪽은 실제 1440×900 가상 대화다. 한 줄 페이지 제목+계정, 본문 제목 제거, 흰 AI 말풍선·짙은 초록 테두리, 제목 없는 입력띠를 반영했다. 시안의 고정 영역 비율은 개략치이며 구현 수치는 위 실측을 따른다. 기존 긴 대화·말풍선 폭은 그대로라 시안의 예시 대화를 복사한 화면은 아니다.
+
+![J 가운데 A안과 실제 1440×900 비교](../backend/.cache/top-bar-one-line/reference-A-vs-actual.png)
+
+6종 전후 캡처(각 링크는 로컬 Git 제외 파일):
+
+| 화면 | 1440×900 전 / 후 | 390×844 전 / 후 |
+|---|---|---|
+| 홈 | [전](../backend/.cache/top-bar-one-line/before-home-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-home-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-home-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-home-390x844.png) |
+| 약품 검색 | [전](../backend/.cache/top-bar-one-line/before-search-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-search-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-search-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-search-390x844.png) |
+| 병용금기 확인 | [전](../backend/.cache/top-bar-one-line/before-compare-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-compare-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-compare-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-compare-390x844.png) |
+| 나의 약 | [전](../backend/.cache/top-bar-one-line/before-my-drugs-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-my-drugs-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-my-drugs-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-my-drugs-390x844.png) |
+| 내 계정 | [전](../backend/.cache/top-bar-one-line/before-auth-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-auth-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-auth-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-auth-390x844.png) |
+| 복약 질문 AI | [전](../backend/.cache/top-bar-one-line/before-chat-1440x900.png) / [후](../backend/.cache/top-bar-one-line/after-chat-1440x900.png) | [전](../backend/.cache/top-bar-one-line/before-chat-390x844.png) / [후](../backend/.cache/top-bar-one-line/after-chat-390x844.png) |
+
+채팅 모바일은 자동으로 마지막 메시지로 이동하므로 상단 확인 캡처도 별도로 남겼다: [390×844 맨 위](../backend/.cache/top-bar-one-line/after-chat-top-390x844.png), [320×640 맨 위](../backend/.cache/top-bar-one-line/after-chat-top-320x640.png). 후보 상태: [최신](../backend/.cache/top-bar-one-line/candidates-latest.png), [지난 목록](../backend/.cache/top-bar-one-line/candidates-old.png), [전송 중 잠김](../backend/.cache/top-bar-one-line/candidates-disabled.png), [오류 후 잠김](../backend/.cache/top-bar-one-line/candidates-error-locked.png), [hover](../backend/.cache/top-bar-one-line/candidates-hover.png), [키보드 focus](../backend/.cache/top-bar-one-line/candidates-focus.png).
+
+물리 휴대폰·가상 키보드·실제 보조공학·다른 브라우저·실제 계정/공급자·라이브 배포는 이번 라운드에서 검증하지 않았다. 캡처는 커밋하지 않아 다른 환경에는 없을 수 있다.
+
+## 이력 — 29장 AI 답변 가독성 (2026.12.01)
 
 승인 시안 `design-reference/I_chat_answer_format.png`를 확인하고, 기존 D안 말풍선·폰트·색상·폭·28-1장 스크롤 구조를 유지한 채 답변 안의 줄 서식과 최신 후보 선택만 추가했다. `frontend-design` 지침은 새 디자인 대신 승인 시안의 번호 내어쓰기·품목코드 보조 줄·약한 출처 강조를 기존 토큰으로 구현하고 캡처를 비교하는 데 사용했다.
 
